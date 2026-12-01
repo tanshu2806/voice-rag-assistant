@@ -141,14 +141,34 @@ async function evaluate() {
     const accuracy = total ? (tp + tn) / total : 0;
     const byCategory = {};
     for (const result of caseResults) {
-        const summary = byCategory[result.category] || { cases: 0, passed: 0, failed: 0, failures: [] };
+        const summary = byCategory[result.category] || {
+            cases: 0,
+            passed: 0,
+            failed: 0,
+            failures: [],
+            confusion_matrix: { true_positive: 0, false_positive: 0, true_negative: 0, false_negative: 0 }
+        };
         summary.cases++;
+        if (result.expected && result.actual) summary.confusion_matrix.true_positive++;
+        else if (!result.expected && result.actual) summary.confusion_matrix.false_positive++;
+        else if (!result.expected) summary.confusion_matrix.true_negative++;
+        else summary.confusion_matrix.false_negative++;
         if (result.passed) summary.passed++;
         else {
             summary.failed++;
             summary.failures.push(result.name);
         }
         byCategory[result.category] = summary;
+    }
+    for (const summary of Object.values(byCategory)) {
+        const matrix = summary.confusion_matrix;
+        const positives = matrix.true_positive + matrix.false_negative;
+        const negatives = matrix.true_negative + matrix.false_positive;
+        summary.expected_grounded = positives;
+        summary.expected_ungrounded = negatives;
+        summary.accuracy = summary.cases ? summary.passed / summary.cases : 0;
+        summary.recall = positives ? matrix.true_positive / positives : 0;
+        summary.specificity = negatives ? matrix.true_negative / negatives : 0;
     }
     const precision = tp + fp ? tp / (tp + fp) : 0;
     const recall = tp + fn ? tp / (tp + fn) : 0;
