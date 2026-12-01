@@ -179,7 +179,13 @@ async function evaluate() {
 
     console.log('\nCase results by behavior');
     for (const [category, summary] of Object.entries(byCategory)) {
-        console.log(`  ${category}: ${summary.passed}/${summary.cases} passed, ${summary.failed} failed`);
+        const matrix = summary.confusion_matrix;
+        console.log(
+            `  ${category}: ${summary.passed}/${summary.cases} passed, ${summary.failed} failed; ` +
+            `grounded recall ${(summary.recall * 100).toFixed(1)}%, ` +
+            `ungrounded specificity ${(summary.specificity * 100).toFixed(1)}% ` +
+            `(TP ${matrix.true_positive}, FN ${matrix.false_negative}, FP ${matrix.false_positive}, TN ${matrix.true_negative})`
+        );
     }
 
     console.log('\nConfusion matrix (actual rows, predicted columns)');
