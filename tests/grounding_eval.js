@@ -208,7 +208,17 @@ async function evaluate() {
         };
         const resolvedPath = path.resolve(outputPath);
         fs.mkdirSync(path.dirname(resolvedPath), { recursive: true });
-        fs.writeFileSync(resolvedPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+        try {
+            fs.writeFileSync(resolvedPath, JSON.stringify(report, null, 2) + '\n', {
+                encoding: 'utf8',
+                flag: 'wx'
+            });
+        } catch (error) {
+            if (error.code === 'EEXIST') {
+                throw new Error(`Refusing to overwrite existing report: ${resolvedPath}. Choose another path or remove the existing file first.`);
+            }
+            throw error;
+        }
         console.log(`\nDiagnostic JSON saved to ${resolvedPath}`);
     }
 
