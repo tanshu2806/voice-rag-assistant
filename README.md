@@ -117,7 +117,7 @@ To save a machine-readable report (including the confusion matrix, per-case deci
 npm run eval:grounding -- --json-out reports/grounding-diagnostic.json
 ```
 
-The command creates the output directory if needed. The report contains only the synthetic case names and evaluation results; it does not include user queries. Grouped results are small diagnostic counts, not statistically reliable category scores.
+The command creates the output directory if needed and refuses to overwrite an existing report. Each case in the JSON includes its fixed synthetic context and answer so a misclassification can be inspected without rerunning the diagnostic; it does not contain user queries. Per-category counts and confusion matrices expose behavior-specific failures, but groups are small diagnostic samples, not statistically reliable category scores.
 
 ---
 
