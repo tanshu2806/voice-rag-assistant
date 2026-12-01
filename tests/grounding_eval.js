@@ -123,6 +123,8 @@ async function evaluate() {
         const caseResult = {
             name: test.name,
             category: test.category,
+            context: test.context,
+            answer: test.answer,
             expected: test.expected,
             actual: result.grounded,
             passed,
