@@ -714,6 +714,13 @@
                 gndDetail.textContent = `The draft failed ${grounding.method || 'grounding'} checks and was withheld${score}.`;
             }
 
+            if (
+                (grounding.method === 'semantic' || grounding.method === 'semantic_failed') &&
+                Number.isFinite(Number(grounding.semantic_threshold))
+            ) {
+                gndDetail.textContent += ` Active semantic threshold: ${Number(grounding.semantic_threshold).toFixed(3)}.`;
+            }
+
             // Technical Details Table
             const firstResult = data.results && data.results.length > 0 ? data.results[0] : null;
             const sourceDoc = firstResult

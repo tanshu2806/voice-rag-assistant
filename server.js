@@ -72,7 +72,11 @@ app.post('/retrieve', async (req, res) => {
 
 async function processAskQuery(query) {
     const { retrieveFromQdrant, getExtractor } = require('./src/retrieval/qdrant_retriever');
-    const { isAnswerGrounded, groundedAnswerOrAbstain } = require('./guardrails');
+    const {
+        isAnswerGrounded,
+        groundedAnswerOrAbstain,
+        GROUNDING_SIMILARITY_THRESHOLD
+    } = require('./guardrails');
     const axios = require('axios');
     
     const ragT0 = performance.now();
@@ -281,7 +285,8 @@ async function processAskQuery(query) {
             passed: gRes.grounded,
             abstained: !gRes.grounded,
             confidence: gRes.confidence,
-            method: gRes.method
+            method: gRes.method,
+            semantic_threshold: GROUNDING_SIMILARITY_THRESHOLD
         };
         let gndT1 = performance.now();
         groundingTotalMs = gndT1 - gndT0;
