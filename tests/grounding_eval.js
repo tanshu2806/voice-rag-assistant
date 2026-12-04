@@ -114,6 +114,10 @@ async function evaluate() {
             contextEmbeddings
         );
         const passed = result.grounded === test.expected;
+        const semanticChecked = result.method === 'semantic' || result.method === 'semantic_failed';
+        const thresholdMargin = semanticChecked && Number.isFinite(result.confidence)
+            ? result.confidence - GROUNDING_SIMILARITY_THRESHOLD
+            : null;
 
         if (test.expected && result.grounded) tp++;
         else if (!test.expected && result.grounded) fp++;
@@ -129,7 +133,8 @@ async function evaluate() {
             actual: result.grounded,
             passed,
             method: result.method,
-            confidence: Number.isFinite(result.confidence) ? result.confidence : null
+            confidence: Number.isFinite(result.confidence) ? result.confidence : null,
+            threshold_margin: thresholdMargin
         };
         caseResults.push(caseResult);
         if (!passed) failures.push({ name: test.name, expected: test.expected, actual: result.grounded });
@@ -137,6 +142,7 @@ async function evaluate() {
             ? `, score ${result.confidence.toFixed(3)}`
             : '';
         console.log(`${passed ? 'PASS' : 'FAIL'}  ${test.name}: expected ${test.expected}, got ${result.grounded} (${result.method}${score})`);
+        if (thresholdMargin !== null) console.log(`  Active threshold margin: ${thresholdMargin >= 0 ? '+' : ''}${thresholdMargin.toFixed(3)}`);
     }
 
     const total = tp + fp + tn + fn;
