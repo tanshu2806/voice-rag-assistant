@@ -104,7 +104,7 @@ Thoughtful chunking was implemented directly in `scripts/data/ingest.js` to prev
 A robust two-stage verification process runs on every generated answer:
 
 ### Semantic Grounding
-The generated Groq response is independently vectorized using the local Xenova model and mathematically compared against every retrieved evidence chunk. If the maximum cosine similarity falls below **0.80**, the answer is rejected as a semantic hallucination.
+The generated Groq response is independently vectorized using the local Xenova model and mathematically compared against every retrieved evidence chunk. If the maximum cosine similarity falls below **0.80**, the answer is rejected as a semantic grounding failure. The result panel shows the score and active threshold when this semantic check decides the result; lexical failures are reported separately.
 
 ### Lexical Hard-Entity Verification
 A regex-driven entity tracker isolates numbers, percentages, dates, and capitalized proper nouns in the generated answer. These entities are cross-checked directly against the raw string literals of the retrieved evidence. If the LLM invents a hard entity (e.g., "500", "London") not found in the source text, the answer is immediately rejected.
@@ -117,7 +117,7 @@ To save a machine-readable report (including the confusion matrix, per-case deci
 npm run eval:grounding -- --json-out reports/grounding-diagnostic.json
 ```
 
-The command creates the output directory if needed and refuses to overwrite an existing report. Each case in the JSON includes its fixed synthetic context and answer so a misclassification can be inspected without rerunning the diagnostic; it does not contain user queries. Per-category counts and confusion matrices expose behavior-specific failures, but groups are small diagnostic samples, not statistically reliable category scores.
+The command creates the output directory if needed and refuses to overwrite an existing report. Each case in the JSON includes its fixed synthetic context and answer so a misclassification can be inspected without rerunning the diagnostic; it does not contain user queries. The JSON also records the signed margin between each semantic case's score and the active threshold; lexical and no-evidence decisions have no semantic margin. Per-category counts and confusion matrices expose behavior-specific failures, but groups are small diagnostic samples, not statistically reliable category scores.
 
 ---
 

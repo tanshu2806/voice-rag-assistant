@@ -21,7 +21,7 @@
 
 **Try:** The supported question you verified during rehearsal. Avoid presenting a hard-coded question as supported unless the current collection actually returns evidence for it.
 
-**Show:** The transcript or query, retrieved evidence, answer, retrieval score/gate, grounding result, and latency details when those fields are available.
+**Show:** The transcript or query, retrieved evidence, answer, retrieval score/gate, grounding result, and latency details when those fields are available. For a semantic grounding decision, point out both the similarity score and active threshold; lexical failures use a different check.
 
 **Say:** “The answer is useful only when the retrieved evidence supports it. These scores and timings are observations for this request, not a guaranteed latency or accuracy target.”
 
