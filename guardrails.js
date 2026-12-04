@@ -43,10 +43,12 @@ function cosineSimilarity(vecA, vecB) {
 }
 
 function extractClaims(text) {
-    // Only extract hard entities: Capitalized words and numbers
-    const matches = text.match(/\b([A-Z][a-z]+|\d+)\b/g);
-    if (!matches) return [];
-    return matches.map(m => m.toLowerCase()).filter(w => !STOP_WORDS.has(w));
+    // Track English capitalized words and numeric tokens from any Unicode script.
+    const capitalizedWords = text.match(/\b[A-Z][a-z]+\b/g) || [];
+    const numericTokens = text.match(/\p{N}+/gu) || [];
+    return [...capitalizedWords, ...numericTokens]
+        .map(token => token.toLowerCase())
+        .filter(token => !STOP_WORDS.has(token));
 }
 
 function groundedAnswerOrAbstain(answer, groundingResult) {
