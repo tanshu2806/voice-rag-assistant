@@ -192,6 +192,38 @@ async function evaluate() {
 
     const total = tp + fp + tn + fn;
     const accuracy = total ? (tp + tn) / total : 0;
+    const answerCases = caseResults.filter(result => result.category !== 'abstention');
+    const answerCounts = { true_positive: 0, false_positive: 0, true_negative: 0, false_negative: 0 };
+    for (const result of answerCases) {
+        if (result.expected && result.actual) answerCounts.true_positive++;
+        else if (!result.expected && result.actual) answerCounts.false_positive++;
+        else if (!result.expected) answerCounts.true_negative++;
+        else answerCounts.false_negative++;
+    }
+    const answerPrecision = answerCounts.true_positive + answerCounts.false_positive
+        ? answerCounts.true_positive / (answerCounts.true_positive + answerCounts.false_positive)
+        : 0;
+    const answerRecall = answerCounts.true_positive + answerCounts.false_negative
+        ? answerCounts.true_positive / (answerCounts.true_positive + answerCounts.false_negative)
+        : 0;
+    const answerSpecificity = answerCounts.true_negative + answerCounts.false_positive
+        ? answerCounts.true_negative / (answerCounts.true_negative + answerCounts.false_positive)
+        : 0;
+    const answerF1 = answerPrecision + answerRecall
+        ? 2 * answerPrecision * answerRecall / (answerPrecision + answerRecall)
+        : 0;
+    const answerMetrics = {
+        cases: answerCases.length,
+        abstention_cases_excluded: caseResults.length - answerCases.length,
+        confusion_matrix: answerCounts,
+        accuracy: answerCases.length
+            ? (answerCounts.true_positive + answerCounts.true_negative) / answerCases.length
+            : 0,
+        precision: answerPrecision,
+        recall: answerRecall,
+        specificity: answerSpecificity,
+        f1: answerF1
+    };
     const byCategory = {};
     for (const result of caseResults) {
         const summary = byCategory[result.category] || {
@@ -262,6 +294,16 @@ async function evaluate() {
         ].join(' | '));
     }
 
+    console.log('\nAnswer-decision metrics (explicit abstentions excluded)');
+    console.log(
+        'Cases: ' + answerMetrics.cases +
+        ' | Accuracy: ' + (answerMetrics.accuracy * 100).toFixed(1) + '%' +
+        ' | Precision: ' + (answerMetrics.precision * 100).toFixed(1) + '%' +
+        ' | Recall: ' + (answerMetrics.recall * 100).toFixed(1) + '%' +
+        ' | Specificity: ' + (answerMetrics.specificity * 100).toFixed(1) + '%' +
+        ' | F1: ' + (answerMetrics.f1 * 100).toFixed(1) + '%'
+    );
+
     console.log('\nConfusion matrix (actual rows, predicted columns)');
     console.log('                  grounded  ungrounded');
     console.log(`grounded          ${String(tp).padEnd(10)}${fn}`);
@@ -283,6 +325,7 @@ async function evaluate() {
             },
             confusion_matrix: { true_positive: tp, false_positive: fp, true_negative: tn, false_negative: fn },
             metrics: { accuracy, precision, recall, specificity, f1 },
+            answer_metrics_excluding_abstentions: answerMetrics,
             threshold_sweep: {
                 note: 'Synthetic cases that reached the semantic check only; diagnostic only and does not change the active threshold.',
                 results: thresholdSweep
