@@ -86,6 +86,51 @@ async function getEmbedding(text) {
     return Array.from(output.data);
 }
 
+function parseThresholds() {
+    const index = process.argv.indexOf('--thresholds');
+    if (index === -1) return [0.70, 0.75, 0.80, 0.85, 0.90];
+    const value = process.argv[index + 1];
+    if (!value || value.startsWith('--')) {
+        throw new Error('Usage: npm run eval:grounding -- --thresholds <comma-separated-values>');
+    }
+    const thresholds = value.split(',').map(item => Number(item.trim()));
+    if (thresholds.some(value => !Number.isFinite(value) || value < 0 || value > 1)) {
+        throw new Error('Thresholds must be finite numbers between 0 and 1.');
+    }
+    return [...new Set(thresholds)].sort((a, b) => a - b);
+}
+
+function evaluateThreshold(threshold, semanticCases) {
+    let truePositive = 0, falsePositive = 0, trueNegative = 0, falseNegative = 0;
+    for (const test of semanticCases) {
+        const accepted = test.confidence >= threshold;
+        if (test.expected && accepted) truePositive++;
+        else if (!test.expected && accepted) falsePositive++;
+        else if (!test.expected) trueNegative++;
+        else falseNegative++;
+    }
+    const precision = truePositive + falsePositive
+        ? truePositive / (truePositive + falsePositive)
+        : 0;
+    const recall = truePositive + falseNegative
+        ? truePositive / (truePositive + falseNegative)
+        : 0;
+    const specificity = trueNegative + falsePositive
+        ? trueNegative / (trueNegative + falsePositive)
+        : 0;
+    return {
+        threshold,
+        cases: semanticCases.length,
+        true_positive: truePositive,
+        false_positive: falsePositive,
+        true_negative: trueNegative,
+        false_negative: falseNegative,
+        precision,
+        recall,
+        specificity
+    };
+}
+
 async function evaluate() {
     let tp = 0;
     let fp = 0;
@@ -178,6 +223,14 @@ async function evaluate() {
         summary.recall = positives ? matrix.true_positive / positives : 0;
         summary.specificity = negatives ? matrix.true_negative / negatives : 0;
     }
+    const thresholds = parseThresholds();
+    const semanticCases = caseResults.filter(result =>
+        result.method === 'semantic' || result.method === 'semantic_failed'
+    );
+    const thresholdSweep = thresholds.map(threshold =>
+        evaluateThreshold(threshold, semanticCases)
+    );
+
     const precision = tp + fp ? tp / (tp + fp) : 0;
     const recall = tp + fn ? tp / (tp + fn) : 0;
     const specificity = tn + fp ? tn / (tn + fp) : 0;
@@ -192,6 +245,21 @@ async function evaluate() {
             `ungrounded specificity ${(summary.specificity * 100).toFixed(1)}% ` +
             `(TP ${matrix.true_positive}, FN ${matrix.false_negative}, FP ${matrix.false_positive}, TN ${matrix.true_negative})`
         );
+    }
+
+    console.log('\nThreshold sensitivity on semantic cases only (diagnostic; active setting unchanged)');
+    console.log('threshold | precision | recall | specificity | TP | FP | TN | FN');
+    for (const row of thresholdSweep) {
+        console.log([
+            row.threshold.toFixed(2),
+            row.precision.toFixed(3),
+            row.recall.toFixed(3),
+            row.specificity.toFixed(3),
+            row.true_positive,
+            row.false_positive,
+            row.true_negative,
+            row.false_negative
+        ].join(' | '));
     }
 
     console.log('\nConfusion matrix (actual rows, predicted columns)');
@@ -215,6 +283,10 @@ async function evaluate() {
             },
             confusion_matrix: { true_positive: tp, false_positive: fp, true_negative: tn, false_negative: fn },
             metrics: { accuracy, precision, recall, specificity, f1 },
+            threshold_sweep: {
+                note: 'Synthetic cases that reached the semantic check only; diagnostic only and does not change the active threshold.',
+                results: thresholdSweep
+            },
             by_category: byCategory,
             cases: caseResults
         };
