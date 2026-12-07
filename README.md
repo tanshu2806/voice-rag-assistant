@@ -109,12 +109,15 @@ The generated Groq response is independently vectorized using the local Xenova m
 ### Lexical Hard-Entity Verification
 A regex-driven entity tracker isolates numbers, percentages, dates, and capitalized proper nouns in the generated answer. These entities are cross-checked directly against the raw string literals of the retrieved evidence. If the LLM invents a hard entity (e.g., "500", "London") not found in the source text, the answer is immediately rejected.
 
-The repository's small illustrative grounding evaluation is a diagnostic, not a representative accuracy benchmark. Run it with `npm run eval:grounding`; inspect the individual cases and misclassifications rather than treating its aggregate score as a general guarantee.
+The repository's small illustrative grounding evaluation is a diagnostic, not a representative accuracy benchmark. Run it with `npm run eval:grounding`; inspect the individual cases and misclassifications rather than treating its aggregate score as a general guarantee. Its report provides answer-quality metrics with explicit abstention cases excluded, alongside the all-case diagnostic summary. A threshold sweep covers semantic cases only and does not change the application's active threshold.
 
 To save a machine-readable report (including the confusion matrix, per-case decision method, behavior groups, embedding model, and active semantic threshold), run:
 
 ```sh
 npm run eval:grounding -- --json-out reports/grounding-diagnostic.json
+
+# Compare candidate thresholds for the synthetic semantic cases
+npm run eval:grounding -- --thresholds 0.70,0.75,0.80,0.85,0.90
 ```
 
 The command creates the output directory if needed and refuses to overwrite an existing report. Each case in the JSON includes its fixed synthetic context and answer so a misclassification can be inspected without rerunning the diagnostic; it does not contain user queries. The JSON also records the signed margin between each semantic case's score and the active threshold; lexical and no-evidence decisions have no semantic margin. Per-category counts and confusion matrices expose behavior-specific failures, but groups are small diagnostic samples, not statistically reliable category scores.

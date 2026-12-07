@@ -35,7 +35,9 @@
 
 **Show:** `npm test` for the offline guardrail checks, or `npm run eval:grounding -- --json-out reports/grounding-diagnostic.json` for the model-backed diagnostic cases. The JSON includes each synthetic case's expected/actual decision and behavior group. Point out the negation-reversal case: its answer repeats the evidence wording but flips the claim. If it is reported as grounded, treat that as a false positive and a limitation to investigate.
 
-**Say:** “These cases probe specific behaviors and report scores and errors. They are a small diagnostic suite, not a statistically representative accuracy claim.”
+**Show:** The threshold sensitivity table for semantic cases and the answer-quality metrics that exclude explicit abstentions. Explain that the sweep is synthetic and does not change the active threshold.
+
+**Say:** “These cases probe specific behaviors and report scores and errors. They are a small diagnostic suite, not a statistically representative accuracy claim.” An explicit model abstention should appear as “ABSTAINED,” not as a grounded answer.
 
 ## 5. Close (1:35–1:45)
 
