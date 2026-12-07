@@ -699,6 +699,10 @@
                     gndEl.textContent = '○ NOT CHECKED';
                     gndDetail.textContent = 'No model answer was generated, so grounding was not checked.';
                 }
+            } else if (grounding.abstained || grounding.method === 'abstention') {
+                gndEl.className = 'badge abstain';
+                gndEl.textContent = '⚠ ABSTAINED';
+                gndDetail.textContent = 'The system returned an abstention instead of a grounded answer.';
             } else if (grounding.passed) {
                 gndEl.className = 'badge grounded';
                 gndEl.textContent = '✓ GROUNDED';

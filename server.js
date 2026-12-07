@@ -283,7 +283,7 @@ async function processAskQuery(query) {
         groundingResult = {
             checked: true,
             passed: gRes.grounded,
-            abstained: !gRes.grounded,
+            abstained: gRes.abstention === true || !gRes.grounded,
             confidence: gRes.confidence,
             method: gRes.method,
             semantic_threshold: GROUNDING_SIMILARITY_THRESHOLD
