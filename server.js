@@ -356,6 +356,7 @@ app.post('/ask', async (req, res) => {
         console.log(`RAG TOTAL: ${result.latency.ragTotalMs.toFixed(2)} ms\n`);
 
         result.results = publicRetrievalResults(result.results);
+        result.grouped_records = result.grouped_records.map(({ vectors, ...record }) => record);
         res.json(result);
     } catch (e) {
         console.error("Ask endpoint error:", e.message);
