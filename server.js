@@ -22,6 +22,10 @@ keepAliveAgent.on('free', (socket) => {
 const app = express();
 const port = process.env.PORT || 3000;
 
+function publicRetrievalResults(results) {
+    return results.map(({ vector, ...result }) => result);
+}
+
 // Setup multer for audio file uploads
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -62,7 +66,7 @@ app.post('/retrieve', async (req, res) => {
         const results = await retrieveFromQdrant(query);
         res.json({
             query: query,
-            results: results
+            results: publicRetrievalResults(results)
         });
     } catch (e) {
         console.error("Retrieval endpoint error:", e.message);
@@ -351,6 +355,7 @@ app.post('/ask', async (req, res) => {
         }
         console.log(`RAG TOTAL: ${result.latency.ragTotalMs.toFixed(2)} ms\n`);
 
+        result.results = publicRetrievalResults(result.results);
         res.json(result);
     } catch (e) {
         console.error("Ask endpoint error:", e.message);
@@ -400,6 +405,7 @@ app.post('/api/ask', upload.single('audio'), async (req, res) => {
         console.log(`VOICE TOTAL: ${voiceTotalMs.toFixed(2)} ms\n`);
 
         console.log('✅ Pipeline completed successfully\n');
+        result.results = publicRetrievalResults(result.results);
         res.json(result);
     } catch (e) {
         console.error('❌ Pipeline Error:', e.message);
