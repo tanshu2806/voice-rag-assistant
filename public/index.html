@@ -446,6 +446,7 @@
                                     <tr><th>Answer Embedding</th><td id="latAnsEmb">-</td></tr>
                                     <tr><th>Grounding</th><td id="latGnd">-</td></tr>
                                     <tr><th>RAG Total</th><td id="latTotal" style="color: var(--text-color); font-weight: bold;">-</td></tr>
+                                    <tr><th>Voice pipeline total (server)</th><td id="latVoiceTotal">NOT APPLICABLE</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -650,7 +651,7 @@
             // Avoid showing telemetry from a previous successful request with this error.
             for (const id of [
                 'resSource', 'resTopK', 'resModel', 'resCandidates', 'latSTT', 'latEmb', 'latRet',
-                'latGrp', 'latLLM', 'latAnsEmb', 'latGnd', 'latTotal'
+                'latGrp', 'latLLM', 'latAnsEmb', 'latGnd', 'latTotal', 'latVoiceTotal'
             ]) {
                 document.getElementById(id).textContent = '—';
             }
@@ -770,6 +771,8 @@
             document.getElementById('latAnsEmb').textContent = formatMs(lat.answerEmbeddingMs);
             document.getElementById('latGnd').textContent = formatMs(lat.groundingMs);
             document.getElementById('latTotal').textContent = formatMs(lat.ragTotalMs);
+            document.getElementById('latVoiceTotal').textContent =
+                lat.voiceTotalMs === undefined ? 'NOT APPLICABLE' : formatMs(lat.voiceTotalMs);
         }
     </script>
 </body>
