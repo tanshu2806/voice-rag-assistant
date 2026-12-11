@@ -104,7 +104,7 @@ Thoughtful chunking was implemented directly in `scripts/data/ingest.js` to prev
 A robust two-stage verification process runs on every generated answer:
 
 ### Semantic Grounding
-The generated Groq response is independently vectorized using the local Xenova model and mathematically compared against every retrieved evidence chunk. If the maximum cosine similarity falls below **0.80**, the answer is rejected as a semantic grounding failure. The result panel shows the score and active threshold when this semantic check decides the result; lexical failures are reported separately.
+The generated Groq response is independently vectorized using the local Xenova model and mathematically compared against every retrieved evidence chunk. If the maximum cosine similarity falls below **0.80**, the answer is rejected as a semantic grounding failure. The result panel shows the score and active threshold when this semantic check decides the result; lexical failures are reported separately. It also separates the evidence sent to generation from the ranked retrieval candidates and their scores.
 
 ### Lexical Hard-Entity Verification
 A regex-driven entity tracker isolates numbers, percentages, dates, and capitalized proper nouns in the generated answer. These entities are cross-checked directly against the raw string literals of the retrieved evidence. If the LLM invents a hard entity (e.g., "500", "London") not found in the source text, the answer is immediately rejected.
@@ -200,7 +200,7 @@ The figures below are a historical snapshot from an earlier run, not results rep
 4. **Execution:** The transcript is transparently fed into `processAskQuery`.
 5. **Unified Response:** Qdrant, Groq, and grounding modules fire identical to text workflows, seamlessly returning the final grounded response to the frontend.
 
-Uploaded voice files are temporary and are removed after request handling. The server logs that transcription completed without writing the transcript text to its application log; cleanup failures are logged for follow-up.
+Uploaded voice files are temporary and are removed after request handling. The server logs that transcription completed without writing the transcript text to its application log; cleanup failures are logged for follow-up. The UI's voice-pipeline total is measured by the server after the audio upload is received, so it excludes browser-to-server upload time.
 
 ---
 
@@ -214,7 +214,7 @@ Uploaded voice files are temporary and are removed after request handling. The s
 ### `POST /retrieve`
 - **Purpose:** Direct vector database inspection (no LLM).
 - **Input:** JSON `{ "query": "..." }`
-- **Output:** JSON array of raw Qdrant chunks and scores.
+- **Output:** JSON array of retrieved passages, scores, and metadata; internal embedding vectors are omitted.
 
 ### `POST /ask`
 - **Purpose:** Standard Text RAG execution.
