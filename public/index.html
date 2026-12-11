@@ -415,7 +415,13 @@
                         <svg class="collapsible-icon" width="16" height="16" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
                     </div>
                     <div class="collapsible-content">
-                        <div class="collapsible-inner" id="resContext">-</div>
+                        <div class="collapsible-inner">
+                            <strong>Evidence passed to generation</strong>
+                            <div id="resContext">-</div>
+                            <p class="evidence-note">The ranked candidates below are retrieval results; only selected evidence is used for generation.</p>
+                            <strong>Ranked retrieval candidates</strong>
+                            <div id="resCandidates">-</div>
+                        </div>
                     </div>
                 </div>
 
@@ -643,7 +649,7 @@
             document.getElementById('resGroundingDetail').textContent = "";
             // Avoid showing telemetry from a previous successful request with this error.
             for (const id of [
-                'resSource', 'resTopK', 'resModel', 'latSTT', 'latEmb', 'latRet',
+                'resSource', 'resTopK', 'resModel', 'resCandidates', 'latSTT', 'latEmb', 'latRet',
                 'latGrp', 'latLLM', 'latAnsEmb', 'latGnd', 'latTotal'
             ]) {
                 document.getElementById(id).textContent = '—';
@@ -659,6 +665,26 @@
             answerEl.textContent = data.answer || 'No answer generated';
             answerEl.style.color = '';
             document.getElementById('resContext').textContent = data.context || 'No context retrieved';
+            const candidatesEl = document.getElementById('resCandidates');
+            candidatesEl.replaceChildren();
+            if (Array.isArray(data.results) && data.results.length > 0) {
+                data.results.forEach((candidate, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'candidate-item';
+                    const metadata = document.createElement('strong');
+                    const score = Number(candidate.score);
+                    const source = candidate.sourceDocument || candidate.source || 'Unknown source';
+                    const queryId = candidate.query_id ? ` · record ${candidate.query_id}` : '';
+                    metadata.textContent =
+                        `#${index + 1} · score ${Number.isFinite(score) ? score.toFixed(3) : 'unavailable'} · ${source}${queryId}`;
+                    const passage = document.createElement('div');
+                    passage.textContent = candidate.passage || 'No passage text';
+                    item.append(metadata, passage);
+                    candidatesEl.append(item);
+                });
+            } else {
+                candidatesEl.textContent = 'No retrieval candidates';
+            }
             
             // Retrieval Gate
             const gate = data.retrieval_gate || 'FAIL';
