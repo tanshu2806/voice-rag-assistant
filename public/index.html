@@ -287,14 +287,23 @@
             overflow: hidden;
         }
         .collapsible-header {
+            width: 100%;
             padding: 0.75rem 1rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            border: 0;
+            color: inherit;
+            font: inherit;
+            text-align: left;
             cursor: pointer;
             user-select: none;
             background: rgba(255, 255, 255, 0.02);
             transition: background 0.2s;
+        }
+        .collapsible-header:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: -2px;
         }
         .collapsible-header:hover {
             background: rgba(255, 255, 255, 0.05);
@@ -410,11 +419,11 @@
                 </div>
 
                 <div class="collapsible" id="evidenceCollapsible">
-                    <div class="collapsible-header">
+                    <button type="button" class="collapsible-header" aria-expanded="false" aria-controls="evidenceContent">
                         <div class="collapsible-title">View Retrieved Evidence</div>
                         <svg class="collapsible-icon" width="16" height="16" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                    </div>
-                    <div class="collapsible-content">
+                    </button>
+                    <div class="collapsible-content" id="evidenceContent" aria-hidden="true">
                         <div class="collapsible-inner">
                             <strong>Evidence passed to generation</strong>
                             <div id="resContext">-</div>
@@ -426,11 +435,11 @@
                 </div>
 
                 <div class="collapsible" id="debugCollapsible">
-                    <div class="collapsible-header">
+                    <button type="button" class="collapsible-header" aria-expanded="false" aria-controls="debugContent">
                         <div class="collapsible-title">Technical Details & Latency</div>
                         <svg class="collapsible-icon" width="16" height="16" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                    </div>
-                    <div class="collapsible-content">
+                    </button>
+                    <div class="collapsible-content" id="debugContent" aria-hidden="true">
                         <div class="collapsible-inner">
                             <table class="data-table">
                                 <tbody>
@@ -469,16 +478,19 @@
         let isRecording = false;
 
         // Toggle Collapsibles
+        function setCollapsibleState(parent, open) {
+            const header = parent.querySelector('.collapsible-header');
+            const content = parent.querySelector('.collapsible-content');
+            parent.classList.toggle('open', open);
+            header.setAttribute('aria-expanded', String(open));
+            content.setAttribute('aria-hidden', String(!open));
+            content.style.maxHeight = open ? content.scrollHeight + "px" : "0px";
+        }
+
         document.querySelectorAll('.collapsible-header').forEach(header => {
             header.addEventListener('click', () => {
                 const parent = header.parentElement;
-                parent.classList.toggle('open');
-                const content = parent.querySelector('.collapsible-content');
-                if (parent.classList.contains('open')) {
-                    content.style.maxHeight = content.scrollHeight + "px";
-                } else {
-                    content.style.maxHeight = "0px";
-                }
+                setCollapsibleState(parent, !parent.classList.contains('open'));
             });
         });
 
@@ -515,8 +527,7 @@
             submitBtn.disabled = true;
             // close collapsibles
             document.querySelectorAll('.collapsible.open').forEach(el => {
-                el.classList.remove('open');
-                el.querySelector('.collapsible-content').style.maxHeight = "0px";
+                setCollapsibleState(el, false);
             });
         }
 
