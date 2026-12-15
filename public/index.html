@@ -448,12 +448,16 @@
                                     <tr><th>LLM Model</th><td id="resModel">-</td></tr>
                                     <tr><th><br>Latency Breakdown</th><td></td></tr>
                                     <tr><th>STT (if Voice)</th><td id="latSTT">NOT CALLED</td></tr>
+                                    <tr><th>Query Processing</th><td id="latQP">-</td></tr>
                                     <tr><th>Embedding</th><td id="latEmb">-</td></tr>
                                     <tr><th>Qdrant Retrieval</th><td id="latRet">-</td></tr>
                                     <tr><th>Grouping</th><td id="latGrp">-</td></tr>
+                                    <tr><th>Evidence Construction</th><td id="latEvidence">-</td></tr>
                                     <tr><th>LLM Generation</th><td id="latLLM">-</td></tr>
                                     <tr><th>Answer Embedding</th><td id="latAnsEmb">-</td></tr>
-                                    <tr><th>Grounding</th><td id="latGnd">-</td></tr>
+                                    <tr><th>Grounding Total</th><td id="latGnd">-</td></tr>
+                                    <tr><th>Grounding: Lexical</th><td id="latGndLex">-</td></tr>
+                                    <tr><th>Grounding: Semantic</th><td id="latGndSem">-</td></tr>
                                     <tr><th>RAG Total</th><td id="latTotal" style="color: var(--text-color); font-weight: bold;">-</td></tr>
                                     <tr><th>Voice pipeline total (server)</th><td id="latVoiceTotal">NOT APPLICABLE</td></tr>
                                 </tbody>
@@ -661,8 +665,9 @@
             document.getElementById('resGroundingDetail').textContent = "";
             // Avoid showing telemetry from a previous successful request with this error.
             for (const id of [
-                'resSource', 'resTopK', 'resModel', 'resCandidates', 'latSTT', 'latEmb', 'latRet',
-                'latGrp', 'latLLM', 'latAnsEmb', 'latGnd', 'latTotal', 'latVoiceTotal'
+                'resSource', 'resTopK', 'resModel', 'resCandidates', 'latSTT', 'latQP', 'latEmb', 'latRet',
+                'latGrp', 'latEvidence', 'latLLM', 'latAnsEmb', 'latGnd', 'latGndLex',
+                'latGndSem', 'latTotal', 'latVoiceTotal'
             ]) {
                 document.getElementById(id).textContent = '—';
             }
@@ -774,13 +779,22 @@
 
             // Latency Breakdown
             const lat = data.latency || {};
-            document.getElementById('latSTT').textContent = lat.sttMs ? formatMs(lat.sttMs) : 'NOT CALLED';
+            const groundingChecked = Boolean(data.grounding && data.grounding.checked);
+            document.getElementById('latSTT').textContent =
+                lat.sttMs !== null && lat.sttMs !== undefined ? formatMs(lat.sttMs) : 'NOT CALLED';
+            document.getElementById('latQP').textContent = formatMs(lat.queryProcessingMs);
             document.getElementById('latEmb').textContent = formatMs(lat.embeddingMs);
             document.getElementById('latRet').textContent = formatMs(lat.retrievalMs);
             document.getElementById('latGrp').textContent = formatMs(lat.groupingMs);
+            document.getElementById('latEvidence').textContent = formatMs(lat.evidenceMs);
             document.getElementById('latLLM').textContent = formatMs(lat.llmMs);
             document.getElementById('latAnsEmb').textContent = formatMs(lat.answerEmbeddingMs);
-            document.getElementById('latGnd').textContent = formatMs(lat.groundingMs);
+            document.getElementById('latGnd').textContent =
+                groundingChecked ? formatMs(lat.groundingMs) : 'NOT CALLED';
+            document.getElementById('latGndLex').textContent =
+                groundingChecked ? formatMs(lat.groundingLexicalMs) : 'NOT CALLED';
+            document.getElementById('latGndSem').textContent =
+                groundingChecked ? formatMs(lat.groundingSemanticMs) : 'NOT CALLED';
             document.getElementById('latTotal').textContent = formatMs(lat.ragTotalMs);
             document.getElementById('latVoiceTotal').textContent =
                 lat.voiceTotalMs === undefined ? 'NOT APPLICABLE' : formatMs(lat.voiceTotalMs);
