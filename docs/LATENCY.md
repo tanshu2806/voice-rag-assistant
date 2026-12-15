@@ -2,7 +2,7 @@
 
 ## Current request path
 
-The current application embeds a query with Xenova MiniLM, searches the configured Qdrant collection, groups retrieved passages, may call Groq, and may run answer grounding. Voice requests also call Sarvam speech-to-text. The UI reports per-request timings returned by the server.
+The current application embeds a query with Xenova MiniLM, searches the configured Qdrant collection, groups retrieved passages, may call Groq, and may run answer grounding. Voice requests also call Sarvam speech-to-text. The UI reports query processing, embedding, retrieval, grouping, evidence construction, generation, answer embedding, and grounding timings when returned by the server. Grounding total is also split into lexical and semantic checks; the UI marks these checks as not called when the model was skipped or no grounding result was produced.
 
 Timing depends on model warm-up, hardware, network conditions, and external services. The historical figures in the README are records from earlier runs, not current measurements or latency guarantees.
 
@@ -20,4 +20,4 @@ Review the script's configured audio path and service setup before running it. R
 
 ## Scope
 
-Latency measurements do not indicate answer quality or grounding correctness. Use the illustrative grounding diagnostic separately, and treat its small synthetic case set as a debugging aid rather than a representative benchmark.
+`ragTotalMs` covers the query path inside `processAskQuery`; it excludes voice transcription. `voiceTotalMs` starts after the audio upload has arrived and includes STT plus the query path, so it excludes browser-to-server upload time. Stage timings are not all additive because some work is nested or measured around grouped operations. Latency measurements do not indicate answer quality or grounding correctness. Use the illustrative grounding diagnostic separately, and treat its small synthetic case set as a debugging aid rather than a representative benchmark.
