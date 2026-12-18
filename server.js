@@ -5,6 +5,7 @@ const multer = require('multer');
 const path = require('path');
 const fsPromises = require('fs/promises');
 const https = require('https');
+const { StringDecoder } = require('string_decoder');
 const { initPipeline, runPipeline } = require('./rag_pipeline');
 const { normalizeQuery } = require('./guardrails');
 
@@ -210,32 +211,35 @@ async function processAskQuery(query) {
                 answer = await new Promise((resolve, reject) => {
                     let fullText = '';
                     let buffer = '';
+                    const decoder = new StringDecoder('utf8');
+
+                    const processSseLine = line => {
+                        const trimmed = line.trim();
+                        if (!trimmed || trimmed === 'data: [DONE]' || !trimmed.startsWith('data: ')) return;
+                        try {
+                            const parsed = JSON.parse(trimmed.slice(6));
+                            if (parsed.choices && parsed.choices[0].delta && parsed.choices[0].delta.content) {
+                                fullText += parsed.choices[0].delta.content;
+                                completionTokens++;
+                            }
+                            if (parsed.choices && parsed.choices[0].finish_reason) {
+                                finishReason = parsed.choices[0].finish_reason;
+                            }
+                        } catch(e) {}
+                    };
+
                     response.data.on('data', chunk => {
                         if (ttfbMs === null) ttfbMs = performance.now() - llmT0;
-                        buffer += chunk.toString();
-                        let lines = buffer.split('\n');
-                        buffer = lines.pop(); // Keep incomplete line
-                        
-                        for (const line of lines) {
-                            const trimmed = line.trim();
-                            if (!trimmed) continue;
-                            if (trimmed === 'data: [DONE]') {
-                                // Will resolve on 'end'
-                            } else if (trimmed.startsWith('data: ')) {
-                                try {
-                                    const parsed = JSON.parse(trimmed.slice(6));
-                                    if (parsed.choices && parsed.choices[0].delta && parsed.choices[0].delta.content) {
-                                        fullText += parsed.choices[0].delta.content;
-                                        completionTokens++;
-                                    }
-                                    if (parsed.choices && parsed.choices[0].finish_reason) {
-                                        finishReason = parsed.choices[0].finish_reason;
-                                    }
-                                } catch(e) {}
-                            }
-                        }
+                        buffer += decoder.write(chunk);
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop(); // Keep an incomplete line for the next chunk.
+                        for (const line of lines) processSseLine(line);
                     });
-                    response.data.on('end', () => resolve(fullText.trim()));
+                    response.data.on('end', () => {
+                        buffer += decoder.end();
+                        if (buffer) processSseLine(buffer);
+                        resolve(fullText.trim());
+                    });
                     response.data.on('error', err => reject(err));
                 });
 
