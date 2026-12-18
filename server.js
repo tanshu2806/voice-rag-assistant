@@ -80,6 +80,7 @@ async function processAskQuery(query) {
     const {
         isAnswerGrounded,
         groundedAnswerOrAbstain,
+        ABSTENTION_PREFIX,
         GROUNDING_SIMILARITY_THRESHOLD
     } = require('./guardrails');
     const axios = require('axios');
@@ -242,6 +243,10 @@ async function processAskQuery(query) {
                     });
                     response.data.on('error', err => reject(err));
                 });
+
+                if (!answer) {
+                    answer = `${ABSTENTION_PREFIX} in the provided knowledge base.`;
+                }
 
                 let llmT1 = performance.now();
                 llmMs = llmT1 - llmT0;
